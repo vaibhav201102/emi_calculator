@@ -36,16 +36,8 @@ EmiResult calculateEmi({
   assert(annualRatePercent >= 0, 'rate must not be negative');
   assert(tenureMonths > 0, 'tenure must be positive');
 
-  final r = annualRatePercent / 12 / 100;
   final n = tenureMonths;
-
-  final double emi;
-  if (r == 0) {
-    emi = principal / n;
-  } else {
-    final growth = math.pow(1 + r, n).toDouble();
-    emi = principal * r * growth / (growth - 1);
-  }
+  final emi = _rawEmi(principal, annualRatePercent, n);
 
   final roundedEmi = _round2(emi);
   // Total paid is based on the unrounded EMI so that rounding error does not
@@ -60,4 +52,74 @@ EmiResult calculateEmi({
   );
 }
 
+double _rawEmi(double principal, double annualRatePercent, int n) {
+  final r = annualRatePercent / 12 / 100;
+  if (r == 0) return principal / n;
+  final growth = math.pow(1 + r, n).toDouble();
+  return principal * r * growth / (growth - 1);
+}
+
 double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+/// One row of a yearly amortisation schedule.
+class AmortizationYear {
+  const AmortizationYear({
+    required this.year,
+    required this.principalPaid,
+    required this.interestPaid,
+    required this.closingBalance,
+  });
+
+  final int year;
+  final double principalPaid;
+  final double interestPaid;
+  final double closingBalance;
+
+  /// Share of the loan repaid by the end of this year, 0–1.
+  double progress(double principal) =>
+      principal == 0 ? 1 : 1 - closingBalance / principal;
+}
+
+/// Month-by-month reducing-balance schedule, rolled up into loan years
+/// (12-month blocks from disbursement, not calendar years).
+///
+/// The final month absorbs any rounding residue so the balance closes at
+/// exactly zero instead of ±a few paise.
+List<AmortizationYear> amortizationSchedule({
+  required double principal,
+  required double annualRatePercent,
+  required int tenureMonths,
+}) {
+  final r = annualRatePercent / 12 / 100;
+  // Same unrounded EMI as calculateEmi's totals, so the schedule's interest
+  // column sums to the headline "Total interest" figure.
+  final emi = _rawEmi(principal, annualRatePercent, tenureMonths);
+
+  final years = <AmortizationYear>[];
+  var balance = principal;
+  var yearPrincipal = 0.0;
+  var yearInterest = 0.0;
+
+  for (var m = 1; m <= tenureMonths; m++) {
+    final interest = balance * r;
+    var principalPart = emi - interest;
+    if (m == tenureMonths || principalPart > balance) principalPart = balance;
+    balance -= principalPart;
+    yearPrincipal += principalPart;
+    yearInterest += interest;
+
+    if (m % 12 == 0 || m == tenureMonths) {
+      years.add(
+        AmortizationYear(
+          year: (m + 11) ~/ 12,
+          principalPaid: _round2(yearPrincipal),
+          interestPaid: _round2(yearInterest),
+          closingBalance: _round2(balance.abs() < 0.005 ? 0 : balance),
+        ),
+      );
+      yearPrincipal = 0;
+      yearInterest = 0;
+    }
+  }
+  return years;
+}

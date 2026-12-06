@@ -1,3 +1,5 @@
+import 'formatters.dart';
+
 /// Input limits. Kept in one place so the UI hints, validators and tests
 /// agree. Ranges are deliberately generous enough to cover personal, car and
 /// home loans in India while rejecting obvious typos.
@@ -62,27 +64,8 @@ String? validateTenure(String? raw, TenureUnit unit) {
   return null;
 }
 
-/// Formats a rupee amount with Indian digit grouping: 12,34,567.89
+/// Formats a rupee amount with Indian digit grouping: ₹12,34,567.89
 String formatInr(double value) {
-  final negative = value < 0;
-  final fixed = value.abs().toStringAsFixed(2);
-  final parts = fixed.split('.');
-  var intPart = parts[0];
-  final dec = parts[1];
-
-  String grouped;
-  if (intPart.length <= 3) {
-    grouped = intPart;
-  } else {
-    final last3 = intPart.substring(intPart.length - 3);
-    var rest = intPart.substring(0, intPart.length - 3);
-    final buf = <String>[];
-    while (rest.length > 2) {
-      buf.insert(0, rest.substring(rest.length - 2));
-      rest = rest.substring(0, rest.length - 2);
-    }
-    if (rest.isNotEmpty) buf.insert(0, rest);
-    grouped = '${buf.join(',')},$last3';
-  }
-  return '${negative ? '-' : ''}₹$grouped.$dec';
+  final fixed = value.abs().toStringAsFixed(2).split('.');
+  return '${value < 0 ? '-' : ''}₹${groupIndian(fixed[0])}.${fixed[1]}';
 }

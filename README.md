@@ -1,26 +1,33 @@
-# Loan EMI Calculator (Flutter Web)
+<img src="assets/readme/logo.png" width="96" alt="App icon">
 
-A small, reusable Flutter widget that calculates the monthly EMI and the total interest for a loan. It runs as a Flutter Web app.
+# Loan EMI Calculator: Flutter Web
 
-**Live demo:** `https://<your-github-user>.github.io/emi_calculator/` (GitHub Actions deploys it on every push to `main`)
+A responsive, reusable Flutter component that calculates the monthly EMI and the total interest for a loan, with a breakdown of principal versus interest and a year-by-year repayment schedule.
+
+**Live demo:** https://vaibhav201102.github.io/emi_calculator/
+(GitHub Actions runs the analyzer and tests on every push to `main`, then deploys.)
 
 ## Features
 
-- **Inputs:** loan amount (₹), interest rate (% p.a.), and tenure in **years or months**
-- **Outputs:** monthly EMI, total interest and total payable, plus a bar showing the principal/interest split
-- **Live calculation:** the result updates as you type. It only appears when all three inputs are valid, so a half-typed value never shows a wrong EMI.
-- **Validation:**
+| | |
+|---|---|
+| **Inputs** | Loan amount (₹), interest rate (% p.a.), and tenure in **years or months**. Each input has a text field and a slider, kept in sync. |
+| **Outputs** | Monthly EMI (hero card, count-up animation), total interest, total payable |
+| **Visuals** | Animated donut of principal vs interest; yearly amortisation table with a repayment-progress bar |
+| **Validation** | Range checks with clear messages, shown only after a field is touched. Letters are blocked at the keyboard. |
+| **UX details** | Indian digit grouping while typing (`10,00,000`, caret preserved). Switching years ⇄ months keeps the same loan (20 yrs → 240 mo). Copy-summary button. Reset button. |
+| **Theming** | Material 3 in light and dark, toggled from the header. Brand colours come from a `ThemeExtension`, not hard-coded hex values. |
+| **Layout** | Two columns at ≥ 900 px; stacked on phones. Uses `LayoutBuilder`, so it adapts to its container rather than the screen. |
+| **App icon** | Drawn in code by `AppLogoPainter` (the results donut around a ₹ sign). One source produces the header logo, the favicon, the PWA icons (standard and maskable) and the Apple touch icon: `flutter test tool/generate_icons.dart`. |
+| **Dependencies** | None beyond the Flutter SDK. The donut chart is a `CustomPainter`. |
 
-  | Field  | Rule |
-  |--------|------|
-  | Amount | ₹1,000 – ₹10,00,00,000. Grouping commas are allowed (`5,00,000`). |
-  | Rate   | 0 – 50 % p.a., up to 2 decimals. 0 % is supported (no-cost EMI). |
-  | Tenure | Whole numbers, 1 month – 30 years (360 months). |
+### Validation rules
 
-  - Letters are blocked at the keyboard. Range checks show a clear message under the field.
-  - Errors appear only after you touch a field, so the form doesn't open covered in red.
-- Amounts are formatted with Indian digit grouping (`₹13,16,051.95`).
-- The layout is responsive: full width on phones, capped at 480 px on desktop.
+| Field  | Rule |
+|--------|------|
+| Amount | ₹1,000 – ₹10,00,00,000. The slider covers ₹10K – ₹1Cr; you can type values above that. |
+| Rate   | 0 – 50 % p.a., up to 2 decimals. 0 % is supported (no-cost EMI). |
+| Tenure | Whole numbers, 1 month – 30 years (360 months). |
 
 ## Formula
 
@@ -30,26 +37,48 @@ r = annual rate / 12 / 100,  n = tenure in months
 ```
 
 - **0 % interest:** the formula would divide by zero, so EMI = P / n.
-- **Rounding:** money values are rounded to paise. Total payable is computed from the *unrounded* EMI × n, so rounding error isn't multiplied over 360 months.
+- **Rounding:** money is rounded to paise. Totals use the unrounded EMI × n, so rounding error isn't multiplied over 360 months. The amortisation schedule uses the same unrounded EMI, so its interest column adds up to the headline "Total interest".
+- **Final month:** the last payment absorbs any leftover paise, so the balance closes at exactly ₹0.
 
-## Project structure
+## Architecture
 
 ```
 lib/
-  main.dart                 # demo app shell (MaterialApp + page)
-  emi_calculator.dart       # public exports
-  src/emi.dart              # pure EMI calculation (no Flutter imports)
-  src/validators.dart       # parsing, limits, validators, ₹ formatting
-  src/emi_calculator.dart   # EmiCalculator widget (UI only)
-test/
-  emi_test.dart                     # formula, validators, formatting
-  emi_calculator_widget_test.dart   # end-to-end widget behaviour
+  main.dart                      # App shell: header, theme-mode toggle
+  emi_calculator.dart            # Public exports (the "package" surface)
+  src/
+    emi.dart                     # Pure Dart: EMI + amortisation schedule
+    validators.dart              # Limits, parsing, validation messages, ₹ formatting
+    formatters.dart              # Indian-grouping TextInputFormatter, compact ₹ (4.5L, 1.2Cr)
+    emi_controller.dart          # ChangeNotifier: input state → errors, result, schedule
+    theme.dart                   # Light/dark ThemeData + EmiColors ThemeExtension
+    emi_calculator.dart          # EmiCalculator widget: responsive composition
+    widgets/
+      slider_field.dart          # Text field + slider, two-way synced
+      result_panel.dart          # EMI hero card, donut + breakdown card, copy action
+      donut_chart.dart           # Animated CustomPainter ring
+      schedule_card.dart         # Expandable yearly amortisation table
+      app_logo.dart              # App mark (CustomPainter), also used for icons
+tool/
+  generate_icons.dart            # Renders web/favicon + web/icons/* from AppLogoPainter
 ```
 
-The calculation and validation are plain Dart with no Flutter imports, which keeps them easy to unit-test and reuse (for example on a backend or in a mobile app). `EmiCalculator` is a drop-in widget with an `onResult` callback so a host screen can react to results.
+**Design decisions**
+
+- **Layers.** Domain → controller → view. The calculation and validation are plain Dart with no Flutter imports. All the rules about *when* to show errors and results live in `EmiController`. The widgets just render the controller's state, so most behaviour is testable without building any widgets.
+- **Controller is optional.** `EmiCalculator(controller: ...)` lets a host screen prefill the calculator (for example from a loan offer) or listen to it. Without a controller the widget creates and disposes its own.
+- **Text field is the source of truth; the slider is a shortcut.** A ₹5 Cr home loan can be typed even though the slider stops at ₹1 Cr. The slider just clamps.
+- **No state-management package.** For one screen, `ChangeNotifier` is enough. In a larger app the same controller would sit behind Riverpod or Bloc without changes to the widgets.
+
+### Embedding it
 
 ```dart
-EmiCalculator(onResult: (r) => debugPrint('EMI: ${r?.monthlyEmi}'))
+final emi = EmiController(amount: '25,00,000', rate: '8.5', tenure: '20');
+
+EmiCalculator(
+  controller: emi,
+  onResult: (r) => analytics.log('emi_calculated', {'emi': r?.monthlyEmi}),
+);
 ```
 
 ## Run locally
@@ -63,20 +92,30 @@ flutter test
 flutter build web --release
 ```
 
-## Tests
+## Tests: 33 in total
 
-18 tests:
-
-- Formula results checked against known bank-calculator values (₹10 L @ 10 % for 20 yrs → ₹9,650.22)
-- Edge cases: 0 % interest, 1-month tenure, maximum limits
-- Parser and validator boundaries
-- Indian number formatting
-- Widget flows: live calculation, years/months toggle, error display, letter blocking, reset
+- **`emi_test.dart`:** the formula against known bank-calculator values (₹10 L @ 10 % for 20 yrs → ₹9,650.22); 0 %, 1-month and maximum-limit edge cases; parser, validator and formatter boundaries
+- **`emi_controller_test.dart`:**
+  - Touched-state errors and change notifications
+  - Years ⇄ months conversion and reset
+  - Copy-summary text
+  - Schedule totals reconcile to the principal and total interest
+  - Interest falls every year; partial final year; 0 % interest
+- **`emi_calculator_widget_test.dart`:**
+  - Live calculation and error display
+  - Letter blocking and Indian grouping while typing
+  - Slider → field sync; unit switch keeps the same loan
+  - Schedule expansion; copy to clipboard with snackbar
 
 ## Trade-offs / what I'd add next
 
-- `double` is accurate to the paisa for these ranges. A production lending app would use integer paise or a decimal type end to end.
-- Possible additions: an amortisation schedule (month-by-month table), sliders next to the text fields, prepayment scenarios, and localisation via `intl`.
+- `double` is accurate to the paisa for these ranges. A production lending app would keep integer paise (or a decimal type) end to end.
+- Possible additions:
+  - Prepayment and step-up EMI scenarios
+  - A month-level schedule with CSV/PDF export
+  - Comparing two loans side by side
+  - Localisation via `intl`
+  - Golden tests for the light and dark themes
 
 ## Disclosure
 
