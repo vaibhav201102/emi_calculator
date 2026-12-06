@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'emi_calculator.dart';
 
@@ -56,65 +56,72 @@ class HomePage extends StatelessWidget {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const AppLogo(size: 44),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Loan EMI Calculator',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Scaffold(
+        body: SafeArea(
+          // Number pads on iOS have no "Done" key: tapping outside a field or
+          // scrolling dismisses the keyboard instead.
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const AppLogo(size: 44),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Loan EMI Calculator',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Plan your repayments before you borrow',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                              Text(
+                                'Plan your repayments before you borrow',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton.filledTonal(
-                        tooltip: brightness == Brightness.dark
-                            ? 'Switch to light mode'
-                            : 'Switch to dark mode',
-                        onPressed: () => onToggleTheme(brightness),
-                        icon: Icon(
-                          brightness == Brightness.dark
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
+                        IconButton.filledTonal(
+                          tooltip: brightness == Brightness.dark
+                              ? 'Switch to light mode'
+                              : 'Switch to dark mode',
+                          onPressed: () => onToggleTheme(brightness),
+                          icon: Icon(
+                            brightness == Brightness.dark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  EmiCalculator(controller: controller),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Figures are indicative, calculated on a reducing balance '
-                    'with monthly rest. Actual EMI may vary with lender fees '
-                    'and rounding.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 28),
+                    EmiCalculator(controller: controller),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Figures are indicative, calculated on a reducing balance '
+                      'with monthly rest. Actual EMI may vary with lender fees '
+                      'and rounding.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

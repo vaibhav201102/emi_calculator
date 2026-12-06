@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Two-segment ring (principal vs interest) that animates between values.
 /// Hand-painted to avoid pulling a charting dependency in for one shape.

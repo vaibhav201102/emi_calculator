@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brand colours that Material's ColorScheme has no slot for, exposed as a
 /// ThemeExtension so widgets read `context.emiColors` instead of hard-coding

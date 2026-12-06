@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app mark: the results donut (principal ring + interest segment)
 /// around a ₹ glyph, on the brand gradient.
@@ -8,7 +8,11 @@ import 'package:flutter/material.dart';
 /// Drawn in code so one source produces the in-app header logo *and* every
 /// web icon (see `tool/generate_icons.dart`), and stays crisp at any size.
 class AppLogoPainter extends CustomPainter {
-  const AppLogoPainter({this.fullBleed = false, this.glyphScale = 1.0});
+  const AppLogoPainter({
+    this.fullBleed = false,
+    this.glyphScale = 1.0,
+    this.background = true,
+  });
 
   /// Fill the whole square (maskable / iOS icons, which the OS masks itself).
   /// Otherwise draws a rounded square with transparent corners.
@@ -16,6 +20,10 @@ class AppLogoPainter extends CustomPainter {
 
   /// Shrinks the glyph to keep it inside a maskable icon's safe zone.
   final double glyphScale;
+
+  /// False draws the glyph alone on transparent, for Android adaptive-icon
+  /// foreground layers (the gradient is a separate background drawable).
+  final bool background;
 
   static const gradientStart = Color(0xFF2338C9);
   static const gradientEnd = Color(0xFF5B3FD9);
@@ -32,7 +40,9 @@ class AppLogoPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [gradientStart, gradientEnd],
       ).createShader(rect);
-    if (fullBleed) {
+    if (!background) {
+      // glyph only
+    } else if (fullBleed) {
       canvas.drawRect(rect, bg);
     } else {
       canvas.drawRRect(
@@ -109,7 +119,9 @@ class AppLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(AppLogoPainter old) =>
-      old.fullBleed != fullBleed || old.glyphScale != glyphScale;
+      old.fullBleed != fullBleed ||
+      old.glyphScale != glyphScale ||
+      old.background != background;
 }
 
 class AppLogo extends StatelessWidget {

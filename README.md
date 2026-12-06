@@ -1,8 +1,8 @@
 <img src="assets/readme/logo.png" width="96" alt="App icon">
 
-# Loan EMI Calculator: Flutter Web
+# Loan EMI Calculator: Flutter (Web · Android · iOS)
 
-A responsive, reusable Flutter component that calculates the monthly EMI and the total interest for a loan, with a breakdown of principal versus interest and a year-by-year repayment schedule.
+A responsive, reusable Flutter component, running on the web, Android and iOS from one codebase, that calculates the monthly EMI and the total interest for a loan, with a breakdown of principal versus interest and a year-by-year repayment schedule.
 
 **Live demo:** https://vaibhav201102.github.io/emi_calculator/
 (GitHub Actions runs the analyzer and tests on every push to `main`, then deploys.)
@@ -18,8 +18,9 @@ A responsive, reusable Flutter component that calculates the monthly EMI and the
 | **UX details** | Indian digit grouping while typing (`10,00,000`, caret preserved). Switching years ⇄ months keeps the same loan (20 yrs → 240 mo). Copy-summary button. Reset button. |
 | **Theming** | Material 3 in light and dark, toggled from the header. Brand colours come from a `ThemeExtension`, not hard-coded hex values. |
 | **Layout** | Two columns at ≥ 900 px; stacked on phones. Uses `LayoutBuilder`, so it adapts to its container rather than the screen. |
-| **App icon** | Drawn in code by `AppLogoPainter` (the results donut around a ₹ sign). One source produces the header logo, the favicon, the PWA icons (standard and maskable) and the Apple touch icon: `flutter test tool/generate_icons.dart`. |
-| **Dependencies** | None beyond the Flutter SDK. The donut chart is a `CustomPainter`. |
+| **Mobile** | Native Android and iOS apps from the same code. Numeric keypads; the keyboard closes when you tap outside a field or scroll (iOS number pads have no "Done" key). Safe-area aware. |
+| **App icon** | Drawn in code by `AppLogoPainter` (the results donut around a ₹ sign). One source produces every icon, regenerated with `flutter test tool/generate_icons.dart`:<br>• the header logo<br>• web favicon and PWA icons (standard and maskable), Apple touch icon<br>• Android adaptive icon (gradient background, foreground, and a monochrome layer for Android 13 themed icons) plus legacy mipmaps<br>• the full iOS AppIcon set, flattened with no alpha channel so App Store Connect accepts it |
+| **Dependencies** | Only `material_ui`, Flutter's Material library, which moved out of the SDK in 3.47. No chart or state packages; the donut chart is a `CustomPainter`. |
 
 ### Validation rules
 
@@ -60,7 +61,8 @@ lib/
       schedule_card.dart         # Expandable yearly amortisation table
       app_logo.dart              # App mark (CustomPainter), also used for icons
 tool/
-  generate_icons.dart            # Renders web/favicon + web/icons/* from AppLogoPainter
+  generate_icons.dart            # Renders web, Android and iOS icons from AppLogoPainter
+android/ ios/ web/               # Platform shells (no platform-specific Dart code)
 ```
 
 **Design decisions**
@@ -83,14 +85,29 @@ EmiCalculator(
 
 ## Run locally
 
-Requires the Flutter stable SDK (built with 3.41).
+Requires the Flutter stable SDK (built with **3.50**, pinned via `.fvmrc`, so `fvm flutter …` picks it up). Android uses Gradle 9.5 and AGP 9.3 with AGP's built-in Kotlin, so it builds on JDK 17–25.
 
 ```bash
 flutter pub get
-flutter run -d chrome
 flutter test
-flutter build web --release
 ```
+
+| Target | Run | Release build |
+|---|---|---|
+| Web | `flutter run -d chrome` | `flutter build web --release` |
+| Android | `flutter run -d <device-id>` (USB debugging on, or an emulator) | `flutter build apk --release` → `build/app/outputs/flutter-apk/app-release.apk` |
+| iOS | `flutter run -d <device-id>` (simulator or a connected iPhone) | `flutter build ipa` |
+
+`flutter devices` lists the device IDs.
+
+**iOS on a physical iPhone:**
+1. Open `ios/Runner.xcworkspace` in Xcode.
+2. Select **Runner → Signing & Capabilities**.
+3. Choose your Team (a free Apple ID works for development).
+4. If Xcode reports that `com.example.emiCalculator` is taken, change the bundle identifier.
+5. On the phone, trust the developer certificate under **Settings → General → VPN & Device Management**.
+
+**Android release builds** are signed with the debug key so they install directly. Before publishing to Play, add your own upload keystore and change `applicationId` from `com.example.emi_calculator`.
 
 ## Tests: 33 in total
 
